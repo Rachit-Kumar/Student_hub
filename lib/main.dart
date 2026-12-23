@@ -10,6 +10,7 @@ import 'screens/tasks_screen.dart';
 import 'screens/timetable_screen.dart';
 import 'services/storage_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/premium_ui.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +41,8 @@ class PlannerShell extends StatefulWidget {
 class _PlannerShellState extends State<PlannerShell> {
   final StorageService _storage = StorageService();
   int _selectedIndex = 0;
+  int _filterRequestId = 0;
+  TaskPriority? _requestedPriorityFilter;
   bool _isLoading = true;
   List<TaskItem> _tasks = [];
   StudentProfile _profile = StudentProfile.defaultProfile;
@@ -120,7 +123,7 @@ class _PlannerShellState extends State<PlannerShell> {
       'Deleted "${task.title}"',
       action: SnackBarAction(
         label: 'Undo',
-        textColor: const Color(0xFFA8E0CB),
+        textColor: AppColors.accentMint,
         onPressed: () {
           if (!mounted) return;
           setState(() {
@@ -149,6 +152,7 @@ class _PlannerShellState extends State<PlannerShell> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Reset sample data?'),
         content: const Text(
           'This restores the starter assignments and default student profile.',
@@ -191,11 +195,18 @@ class _PlannerShellState extends State<PlannerShell> {
         onToggleComplete: _toggleComplete,
         onEditTask: (task) => _openTaskForm(existing: task),
         onOpenTasks: () => setState(() => _selectedIndex = 1),
+        onOpenHighPriorityTasks: () => setState(() {
+          _requestedPriorityFilter = TaskPriority.high;
+          _filterRequestId++;
+          _selectedIndex = 1;
+        }),
         onOpenTimetable: () => setState(() => _selectedIndex = 2),
         onOpenProfile: () => setState(() => _selectedIndex = 3),
       ),
       TasksScreen(
         tasks: _tasks,
+        initialPriorityFilter: _requestedPriorityFilter,
+        filterRequestId: _filterRequestId,
         onToggleComplete: _toggleComplete,
         onEditTask: (task) => _openTaskForm(existing: task),
         onDeleteTask: _deleteTask,
@@ -212,48 +223,41 @@ class _PlannerShellState extends State<PlannerShell> {
     final showFab = _selectedIndex == 0 || _selectedIndex == 1;
 
     return Scaffold(
+      extendBody: true,
       body: IndexedStack(
         index: _selectedIndex,
         children: screens,
       ),
       floatingActionButton: showFab
-          ? FloatingActionButton.extended(
-              onPressed: () => _openTaskForm(),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Add task'),
+          ? Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.primaryLight, AppColors.primaryDark],
+                ),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: AppColors.primaryGlow,
+              ),
+              child: FloatingActionButton(
+                onPressed: () => _openTaskForm(),
+                tooltip: 'Add task',
+                backgroundColor: Colors.transparent,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                highlightElevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(Icons.add_rounded, size: 28),
+              ),
             )
           : null,
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) =>
-              setState(() => _selectedIndex = index),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.check_box_outlined),
-              selectedIcon: Icon(Icons.check_box_rounded),
-              label: 'Tasks',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.calendar_today_outlined),
-              selectedIcon: Icon(Icons.calendar_today_rounded),
-              label: 'Timetable',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'Profile',
-            ),
-          ],
-        ),
+      bottomNavigationBar: FloatingNavDock(
+        selectedIndex: _selectedIndex,
+        onSelect: (index) => setState(() => _selectedIndex = index),
       ),
     );
   }

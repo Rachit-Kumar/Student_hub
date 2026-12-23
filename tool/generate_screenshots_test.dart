@@ -101,15 +101,15 @@ void main() {
     await _saveBoundary(tester, boundaryKey, '02_tasks_list.png');
 
     // 3. Tasks filtered by High priority
-    await tester.tap(find.widgetWithText(FilterChip, 'High'));
+    await tester.tap(find.text('High').first);
     await _saveBoundary(tester, boundaryKey, '03_tasks_high_filter.png');
 
     // Clear filter before opening add form
-    await tester.tap(find.widgetWithText(FilterChip, 'All priorities'));
+    await tester.tap(find.text('All priorities'));
     await tester.pumpAndSettle();
 
     // 4. Add Task screen
-    await tester.tap(find.text('Add task'));
+    await tester.tap(find.byTooltip('Add task'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextFormField).first,

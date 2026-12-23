@@ -4,6 +4,7 @@ import '../models/class_session.dart';
 import '../models/task_item.dart';
 import '../theme/app_theme.dart';
 import '../utils/date_formatters.dart';
+import '../widgets/premium_ui.dart';
 
 class TaskFormResult {
   const TaskFormResult.saved(this.task) : deleted = false;
@@ -88,6 +89,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Delete task?'),
         content: Text('"${existing.title}" will be permanently removed.'),
         actions: [
@@ -97,7 +99,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.highText),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.highSolid),
             child: const Text('Delete'),
           ),
         ],
@@ -116,188 +118,369 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
         title: Text(_isEditing ? 'Edit task' : 'New task'),
         actions: [
           if (_isEditing)
-            IconButton(
-              onPressed: _confirmDelete,
-              tooltip: 'Delete task',
-              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.highText),
+            Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: IconButton.filledTonal(
+                onPressed: _confirmDelete,
+                tooltip: 'Delete task',
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.highBg,
+                  foregroundColor: AppColors.highSolid,
+                ),
+                icon: const Icon(Icons.delete_outline_rounded, size: 20),
+              ),
             ),
         ],
       ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
           children: [
-            const Text(
-              'Task title',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            TextFormField(
-              controller: _titleController,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                hintText: 'e.g., Operating Systems Assignment 3',
-              ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Enter a task title';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Subject',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            TextFormField(
-              controller: _subjectController,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                hintText: 'e.g., Data Structures',
-              ),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: commonSubjects.map((subject) {
-                final selected =
-                    _subjectController.text.trim().toLowerCase() ==
-                    subject.toLowerCase();
-                return ChoiceChip(
-                  label: Text(subject, style: const TextStyle(fontSize: 12)),
-                  selected: selected,
-                  showCheckmark: false,
-                  visualDensity: VisualDensity.compact,
-                  onSelected: (_) => setState(() => _subjectController.text = subject),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Priority',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            SegmentedButton<TaskPriority>(
-              showSelectedIcon: false,
-              segments: TaskPriority.values
-                  .map((p) => ButtonSegment(value: p, label: Text(p.label)))
-                  .toList(),
-              selected: {_priority},
-              onSelectionChanged: (sel) => setState(() => _priority = sel.first),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Due date',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            InkWell(
-              onTap: _pickDueDate,
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.border),
+            _FormCard(
+              children: [
+                const _FieldLabel('Task title'),
+                const SizedBox(height: 5),
+                TextFormField(
+                  controller: _titleController,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    hintText: 'e.g., Operating Systems Assignment 3',
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Enter a task title';
+                    }
+                    return null;
+                  },
                 ),
-                child: Row(
+                const SizedBox(height: 10),
+                const _FieldLabel('Subject'),
+                const SizedBox(height: 5),
+                TextFormField(
+                  controller: _subjectController,
+                  textCapitalization: TextCapitalization.words,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    hintText: 'e.g., Data Structures',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 5,
+                  children: commonSubjects.map((subject) {
+                    final selected =
+                        _subjectController.text.trim().toLowerCase() ==
+                        subject.toLowerCase();
+                    final accent = AppColors.subjectColor(subject);
+                    return GestureDetector(
+                      onTap: () =>
+                          setState(() => _subjectController.text = subject),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 140),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? accent.withValues(alpha: 0.14)
+                              : AppColors.surfaceMuted,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: selected ? accent : Colors.transparent,
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: accent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              subject,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: selected
+                                    ? accent
+                                    : AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _FormCard(
+              children: [
+                const _FieldLabel('Priority'),
+                const SizedBox(height: 8),
+                Row(
+                  children: TaskPriority.values.map((priority) {
+                    final selected = _priority == priority;
+                    final dot = switch (priority) {
+                      TaskPriority.high => AppColors.highSolid,
+                      TaskPriority.medium => AppColors.mediumSolid,
+                      TaskPriority.low => AppColors.lowSolid,
+                    };
+                    return Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: priority == TaskPriority.low ? 0 : 8,
+                        ),
+                        child: GestureDetector(
+                          onTap: () => setState(() => _priority = priority),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? priority.backgroundColor
+                                  : AppColors.surfaceMuted,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: selected
+                                    ? dot
+                                    : Colors.transparent,
+                                width: 1.4,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: dot,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  priority.label,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: selected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: selected
+                                        ? priority.textColor
+                                        : AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                const _FieldLabel('Due date'),
+                const SizedBox(height: 6),
+                InkWell(
+                  onTap: _pickDueDate,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 13,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceMuted,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.calendar_today_rounded,
+                          size: 17,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            formatFullDate(_dueDate),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                        const Text(
+                          'Change',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
                   children: [
-                    const Icon(Icons.calendar_today_rounded,
-                        size: 18, color: AppColors.primary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        formatFullDate(_dueDate),
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w500,
+                    ('Today', today),
+                    ('Tomorrow', today.add(const Duration(days: 1))),
+                    ('In 3 days', today.add(const Duration(days: 3))),
+                  ].map((entry) {
+                    final selected = isSameDay(_dueDate, entry.$2);
+                    return GestureDetector(
+                      onTap: () => setState(() => _dueDate = entry.$2),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 140),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? AppColors.primaryContainer
+                              : AppColors.surfaceMuted,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          entry.$1,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: selected
+                                ? AppColors.primary
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _FormCard(
+              children: [
+                const _FieldLabel('Notes'),
+                const SizedBox(height: 5),
+                TextFormField(
+                  controller: _notesController,
+                  maxLines: 2,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                    hintText: 'Submission link, syllabus chapters, or reminders',
+                  ),
+                ),
+                if (_isEditing) ...[
+                  const SizedBox(height: 10),
+                  Material(
+                    color: AppColors.surfaceMuted,
+                    borderRadius: BorderRadius.circular(14),
+                    clipBehavior: Clip.antiAlias,
+                    child: SwitchListTile(
+                      dense: true,
+                      value: _isCompleted,
+                      onChanged: (value) => setState(() => _isCompleted = value),
+                      title: const Text(
+                        'Mark as completed',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
                         ),
                       ),
                     ),
-                    const Text(
-                      'Change',
-                      style: TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              children: [
-                ('Today', today),
-                ('Tomorrow', today.add(const Duration(days: 1))),
-                ('In 3 days', today.add(const Duration(days: 3))),
-              ].map((entry) {
-                final selected = isSameDay(_dueDate, entry.$2);
-                return ChoiceChip(
-                  label: Text(entry.$1, style: const TextStyle(fontSize: 12)),
-                  selected: selected,
-                  showCheckmark: false,
-                  visualDensity: VisualDensity.compact,
-                  onSelected: (_) => setState(() => _dueDate = entry.$2),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Notes',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            TextFormField(
-              controller: _notesController,
-              maxLines: 2,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                hintText: 'Submission link, syllabus chapters, or reminders',
-              ),
-            ),
-            if (_isEditing) ...[
-              const SizedBox(height: 10),
-              Card(
-                child: SwitchListTile(
-                  dense: true,
-                  value: _isCompleted,
-                  onChanged: (value) => setState(() => _isCompleted = value),
-                  title: const Text(
-                    'Mark as completed',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5),
                   ),
-                ),
-              ),
-            ],
+                ],
+              ],
+            ),
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: FilledButton(
-            onPressed: _save,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF101828).withValues(alpha: 0.04),
+              blurRadius: 12,
+              offset: const Offset(0, -4),
             ),
-            child: Text(
-              _isEditing ? 'Save changes' : 'Add task',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ],
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+            child: PrimaryGradientButton(
+              label: _isEditing ? 'Save changes' : 'Add task',
+              icon: _isEditing ? Icons.check_rounded : Icons.add_rounded,
+              onPressed: _save,
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _FormCard extends StatelessWidget {
+  const _FormCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: AppColors.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textSecondary,
       ),
     );
   }

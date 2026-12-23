@@ -19,7 +19,7 @@ void main() {
     expect(find.text('Completed'), findsOneWidget);
 
     // Add a new high-priority task via TaskFormScreen.
-    await tester.tap(find.text('Add task'));
+    await tester.tap(find.byTooltip('Add task'));
     await tester.pumpAndSettle();
 
     expect(find.text('New task'), findsOneWidget);
@@ -53,7 +53,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('All (6)'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilterChip, 'High'));
+    await tester.tap(find.text('High').first);
     await tester.pumpAndSettle();
     expect(find.text('Binary Tree Traversal Lab Report'), findsOneWidget);
     expect(find.text('ER Diagram Normalization Sheet'), findsNothing);
@@ -73,7 +73,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('23CSE1042'), findsAtLeastNWidgets(1));
     expect(find.text('Computer Science & Engineering'), findsOneWidget);
-    expect(find.text('3rd Year'), findsOneWidget);
+    expect(find.text('3rd Year'), findsAtLeastNWidgets(1));
 
     await tester.scrollUntilVisible(
       find.text('Edit profile details'),
@@ -99,6 +99,8 @@ void main() {
     await tester.pumpWidget(const StudentPlannerApp());
     await tester.pumpAndSettle();
 
+    await tester.drag(find.byType(ListView).first, const Offset(0, -250));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Binary Tree Traversal Lab Report'));
     await tester.pumpAndSettle();
 

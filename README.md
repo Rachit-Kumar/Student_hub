@@ -4,12 +4,12 @@ A clean, offline-first **Student Planner** mobile application built with **Flutt
 
 ## Features
 
-- **Home Dashboard**: Displays a personalized greeting, semester progress bar, pending/completed/due-today counters, today's classes preview, and today's activities.
-- **Task Management**: Add, edit, delete (with confirmation dialog and undo snackbar on swipe-to-delete), and toggle assignments between pending and completed.
-- **Task Priority & Filters**: Categorize tasks as **High**, **Medium**, or **Low** priority, filter by status (`All`, `Pending`, `Done`) and priority, and sort by due date or priority.
-- **Weekly Timetable**: Predefined Monday–Saturday class schedule with course codes, timings, rooms, faculty names, and highlighted lab sessions.
-- **Student Profile**: Academic ID card displaying student **name**, **register number**, **department**, and **year of study**, with an edit screen and task/schedule overview stats.
-- **Local Data Persistence**: Tasks and student profile edits are saved locally on the device using `SharedPreferences`, surviving app restarts without requiring a backend.
+- **Home Dashboard**: Hero gradient card with custom-painted radial completion ring, live due-today/pending/completed stats, 2-column Bento quick-glance cards (High priority & Classes today), color-coded subject carousel, and today's activities.
+- **Task Management**: Add, edit, delete (with confirmation dialog and undo snackbar on swipe-to-delete), and toggle assignments between pending and completed with priority edge ribbons and 1-line note previews.
+- **Task Priority & Filters**: Categorize tasks as **High**, **Medium**, or **Low** priority, filter with the floating segmented pill switcher and colored priority dot chips, and sort by due date or priority.
+- **Weekly Timetable**: Predefined Monday–Saturday class schedule laid out as a Structured-style visual timeline with weekday count pills, subject-colored nodes, room/faculty details, and highlighted practical labs.
+- **Student Profile**: Digital Campus ID card displaying student **name**, **register number**, **department**, and **year of study**, paired with 2×2 Bento stats, a pending priority mix bar, and an edit screen.
+- **Floating Navigation & Local Persistence**: Material 3 Expressive floating pill dock, squircle gradient `+` button, and offline storage using `SharedPreferences` that persists across app restarts.
 
 ## Technology Stack
 
@@ -45,6 +45,7 @@ lib/
 ├── utils/
 │   └── date_formatters.dart        # Lightweight date & relative due-date helpers
 └── widgets/
+    ├── premium_ui.dart             # RadialProgressRing, HeroPatternPainter, FloatingNavDock, pill controls
     └── task_card.dart              # Reusable TaskCard & PriorityBadge widgets
 ```
 

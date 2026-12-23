@@ -38,46 +38,78 @@ class _TimetableScreenState extends State<TimetableScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Weekly timetable'),
+        toolbarHeight: 68,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Weekly timetable'),
+            Text(
+              'Computer Science · Semester 6',
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textSecondary,
+                letterSpacing: 0,
+              ),
+            ),
+          ],
+        ),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Elevated weekday selector
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             child: Row(
               children: _days.map((day) {
                 final selected = day == _selectedDay;
                 final isToday = day == todayWeekday;
+                final count = classesForDay(day).length;
                 return Expanded(
                   child: Padding(
-                    padding: EdgeInsets.only(right: day == _days.last ? 0 : 6),
-                    child: InkWell(
+                    padding: EdgeInsets.only(right: day == _days.last ? 0 : 7),
+                    child: GestureDetector(
                       onTap: () => setState(() => _selectedDay = day),
-                      borderRadius: BorderRadius.circular(12),
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOutCubic,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: selected ? AppColors.primary : AppColors.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: selected ? AppColors.primary : AppColors.border,
-                          ),
+                          gradient: selected ? AppColors.heroGradient : null,
+                          color: selected ? null : AppColors.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: selected
+                              ? AppColors.primaryGlow
+                              : AppColors.cardShadow,
                         ),
                         child: Column(
                           children: [
                             Text(
                               weekdayShort(day),
                               style: TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: selected
                                     ? Colors.white
-                                    : AppColors.textPrimary,
+                                    : AppColors.textSecondary,
                               ),
                             ),
-                            const SizedBox(height: 5),
+                            const SizedBox(height: 4),
+                            Text(
+                              '$count',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: selected
+                                    ? Colors.white
+                                    : AppColors.textPrimary,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 4),
                             Container(
                               width: 5,
                               height: 5,
@@ -85,7 +117,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
                                 shape: BoxShape.circle,
                                 color: isToday
                                     ? (selected
-                                        ? const Color(0xFFA8E0CB)
+                                        ? AppColors.accentMint
                                         : AppColors.primary)
                                     : Colors.transparent,
                               ),
@@ -99,6 +131,8 @@ class _TimetableScreenState extends State<TimetableScreen> {
               }).toList(),
             ),
           ),
+
+          // Selected day title bar
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
@@ -106,18 +140,22 @@ class _TimetableScreenState extends State<TimetableScreen> {
                 Text(
                   weekdayFull(_selectedDay),
                   style: const TextStyle(
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
+                    letterSpacing: -0.3,
                   ),
                 ),
                 if (_selectedDay == todayWeekday) ...[
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.primaryContainer,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Text(
                       'Today',
@@ -130,20 +168,30 @@ class _TimetableScreenState extends State<TimetableScreen> {
                   ),
                 ],
                 const Spacer(),
-                Text(
-                  labCount > 0
-                      ? '${sessions.length} classes · $labCount lab'
-                      : '${sessions.length} classes',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceMuted,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    labCount > 0
+                        ? '${sessions.length} classes · $labCount lab'
+                        : '${sessions.length} classes',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
+
+          // Visual timeline list
           Expanded(
             child: sessions.isEmpty
                 ? const Center(
@@ -152,12 +200,14 @@ class _TimetableScreenState extends State<TimetableScreen> {
                       style: TextStyle(color: AppColors.textSecondary),
                     ),
                   )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
                     itemCount: sessions.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) =>
-                        _TimetableSessionCard(session: sessions[index]),
+                    itemBuilder: (context, index) => _TimelineSessionRow(
+                      session: sessions[index],
+                      isFirst: index == 0,
+                      isLast: index == sessions.length - 1,
+                    ),
                   ),
           ),
         ],
@@ -166,57 +216,120 @@ class _TimetableScreenState extends State<TimetableScreen> {
   }
 }
 
-class _TimetableSessionCard extends StatelessWidget {
-  const _TimetableSessionCard({required this.session});
+class _TimelineSessionRow extends StatelessWidget {
+  const _TimelineSessionRow({
+    required this.session,
+    required this.isFirst,
+    required this.isLast,
+  });
 
   final ClassSession session;
+  final bool isFirst;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
-    final accent = session.isLab ? AppColors.primary : AppColors.secondary;
-    final badgeBg =
-        session.isLab ? AppColors.primaryContainer : AppColors.secondaryContainer;
+    final accent = AppColors.subjectColor(session.subject);
+    final tint = AppColors.subjectTint(session.subject);
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            Container(width: 4, color: accent),
-            SizedBox(
-              width: 68,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      session.startTime,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Time column
+          SizedBox(
+            width: 50,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    session.startTime,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      session.endTime,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    session.endTime,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textMuted,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const VerticalDivider(width: 1),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
+          ),
+          const SizedBox(width: 10),
+
+          // Timeline rail & node dot
+          SizedBox(
+            width: 18,
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 20,
+                  child: isFirst
+                      ? null
+                      : Center(
+                          child: Container(
+                            width: 2,
+                            color: AppColors.border,
+                          ),
+                        ),
+                ),
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: accent,
+                    border: Border.all(color: AppColors.background, width: 2.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: accent.withValues(alpha: 0.35),
+                        blurRadius: 6,
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: isLast
+                      ? const SizedBox.shrink()
+                      : Center(
+                          child: Container(
+                            width: 2,
+                            color: AppColors.border,
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+
+          // Subject card
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Container(
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: AppColors.cardShadow,
+                  border: Border.all(
+                    color: session.isLab
+                        ? accent.withValues(alpha: 0.25)
+                        : Colors.transparent,
+                  ),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -224,51 +337,61 @@ class _TimetableSessionCard extends StatelessWidget {
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
+                            horizontal: 8,
+                            vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: badgeBg,
-                            borderRadius: BorderRadius.circular(6),
+                            color: tint,
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             session.courseCode,
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
                               color: accent,
                             ),
                           ),
                         ),
-                        if (session.isLab) ...[
-                          const SizedBox(width: 6),
-                          const Text(
-                            'Lab',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
+                        const SizedBox(width: 6),
+                        if (session.isLab)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryContainer,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'Practical Lab',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
                             ),
                           ),
-                        ],
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(
                       session.subject,
                       style: const TextStyle(
                         fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                         color: AppColors.textPrimary,
+                        letterSpacing: -0.2,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.location_on_outlined,
                           size: 14,
-                          color: AppColors.textSecondary,
+                          color: accent,
                         ),
                         const SizedBox(width: 4),
                         Expanded(
@@ -279,6 +402,7 @@ class _TimetableSessionCard extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 12.5,
                               color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -290,7 +414,7 @@ class _TimetableSessionCard extends StatelessWidget {
                         const Icon(
                           Icons.person_outline_rounded,
                           size: 14,
-                          color: AppColors.textSecondary,
+                          color: AppColors.textMuted,
                         ),
                         const SizedBox(width: 4),
                         Expanded(
@@ -310,8 +434,8 @@ class _TimetableSessionCard extends StatelessWidget {
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
