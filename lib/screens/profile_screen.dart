@@ -11,17 +11,28 @@ class ProfileScreen extends StatelessWidget {
     super.key,
     required this.profile,
     required this.tasks,
+    required this.timetable,
+    required this.themeMode,
+    required this.onThemeModeChanged,
     required this.onEditProfile,
+    required this.onExportBackup,
+    required this.onImportBackup,
     required this.onResetDemoData,
   });
 
   final StudentProfile profile;
   final List<TaskItem> tasks;
+  final List<ClassSession> timetable;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
   final VoidCallback onEditProfile;
+  final VoidCallback onExportBackup;
+  final VoidCallback onImportBackup;
   final VoidCallback onResetDemoData;
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final pendingTasks = tasks.where((t) => !t.isCompleted).toList();
     final pendingCount = pendingTasks.length;
     final completedCount = tasks.where((t) => t.isCompleted).length;
@@ -42,8 +53,8 @@ class ProfileScreen extends StatelessWidget {
               onPressed: onEditProfile,
               tooltip: 'Edit profile',
               style: IconButton.styleFrom(
-                backgroundColor: AppColors.surface,
-                foregroundColor: AppColors.primary,
+                backgroundColor: p.surface,
+                foregroundColor: p.primary,
               ),
               icon: const Icon(Icons.edit_outlined, size: 20),
             ),
@@ -51,27 +62,28 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 110),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 120),
         children: [
           // Digital Campus ID Card
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: p.surface,
               borderRadius: BorderRadius.circular(24),
-              boxShadow: AppColors.softShadow,
+              border: p.subtleBorder,
+              boxShadow: p.softShadow,
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 Container(
                   width: double.infinity,
-                  decoration: const BoxDecoration(
-                    gradient: AppColors.heroGradient,
-                  ),
+                  decoration: BoxDecoration(gradient: p.heroGradient),
                   child: Stack(
                     children: [
                       const Positioned.fill(
-                        child: CustomPaint(painter: HeroPatternPainter(opacity: 0.10)),
+                        child: CustomPaint(
+                          painter: HeroPatternPainter(opacity: 0.10),
+                        ),
                       ),
                       Padding(
                         padding: const EdgeInsets.all(18),
@@ -94,7 +106,7 @@ class ProfileScreen extends StatelessWidget {
                                     children: [
                                       Icon(
                                         Icons.school_rounded,
-                                        color: AppColors.accentMint,
+                                        color: Color(0xFF6EE7B7),
                                         size: 13,
                                       ),
                                       SizedBox(width: 5),
@@ -114,7 +126,7 @@ class ProfileScreen extends StatelessWidget {
                                 Text(
                                   profile.yearOfStudy,
                                   style: const TextStyle(
-                                    color: AppColors.accentMint,
+                                    color: Color(0xFF6EE7B7),
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -129,13 +141,15 @@ class ProfileScreen extends StatelessWidget {
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     border: Border.all(
-                                      color: AppColors.accentMint.withValues(alpha: 0.7),
+                                      color: const Color(0xFF6EE7B7)
+                                          .withValues(alpha: 0.7),
                                       width: 2,
                                     ),
                                   ),
                                   child: CircleAvatar(
                                     radius: 26,
-                                    backgroundColor: Colors.white.withValues(alpha: 0.18),
+                                    backgroundColor:
+                                        Colors.white.withValues(alpha: 0.18),
                                     child: Text(
                                       profile.initials,
                                       style: const TextStyle(
@@ -149,7 +163,8 @@ class ProfileScreen extends StatelessWidget {
                                 const SizedBox(width: 14),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         profile.name,
@@ -164,7 +179,8 @@ class ProfileScreen extends StatelessWidget {
                                       Text(
                                         profile.registerNumber,
                                         style: TextStyle(
-                                          color: Colors.white.withValues(alpha: 0.85),
+                                          color: Colors.white
+                                              .withValues(alpha: 0.85),
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.w600,
                                           letterSpacing: 1.0,
@@ -182,7 +198,8 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                   child: Column(
                     children: [
                       _ProfileInfoRow(
@@ -208,7 +225,54 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
+
+          // Appearance switcher (Light / Dark / System)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: p.subtleBorder,
+              boxShadow: p.cardShadow,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      p.isDark
+                          ? Icons.dark_mode_rounded
+                          : Icons.light_mode_rounded,
+                      size: 18,
+                      color: p.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Appearance',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: p.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                PillSegmentedControl<ThemeMode>(
+                  selected: themeMode,
+                  onChanged: onThemeModeChanged,
+                  items: const [
+                    (ThemeMode.system, 'System'),
+                    (ThemeMode.light, 'Light'),
+                    (ThemeMode.dark, 'Dark'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
 
           // Bento 2x2 stats
           Row(
@@ -218,8 +282,8 @@ class ProfileScreen extends StatelessWidget {
                   label: 'Pending tasks',
                   value: '$pendingCount',
                   icon: Icons.pending_actions_rounded,
-                  accent: AppColors.secondary,
-                  bg: AppColors.secondaryContainer,
+                  accent: p.secondary,
+                  bg: p.secondaryContainer,
                 ),
               ),
               const SizedBox(width: 12),
@@ -228,8 +292,8 @@ class ProfileScreen extends StatelessWidget {
                   label: 'Completed',
                   value: '$completedCount',
                   icon: Icons.check_circle_rounded,
-                  accent: AppColors.primary,
-                  bg: AppColors.primaryContainer,
+                  accent: p.primary,
+                  bg: p.primaryContainer,
                 ),
               ),
             ],
@@ -242,52 +306,56 @@ class ProfileScreen extends StatelessWidget {
                   label: 'High priority',
                   value: '$highCount',
                   icon: Icons.bolt_rounded,
-                  accent: AppColors.highSolid,
-                  bg: AppColors.highBg,
+                  accent: p.highSolid,
+                  bg: p.highBg,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _BentoStatTile(
                   label: 'Weekly classes',
-                  value: '${predefinedTimetable.length}',
+                  value: '${timetable.length}',
                   icon: Icons.calendar_view_week_rounded,
-                  accent: AppColors.mediumSolid,
-                  bg: AppColors.mediumBg,
+                  accent: p.mediumSolid,
+                  bg: p.mediumBg,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
 
-          // Pending priority breakdown bar
           Container(
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: p.surface,
               borderRadius: BorderRadius.circular(18),
-              boxShadow: AppColors.cardShadow,
+              border: p.subtleBorder,
+              boxShadow: p.cardShadow,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Text(
-                      'Pending priority mix',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                    Expanded(
+                      child: Text(
+                        'Pending priority mix',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: p.textPrimary,
+                        ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 8),
                     Text(
                       'H $highCount · M $mediumCount · L $lowCount',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: p.textSecondary,
                       ),
                     ),
                   ],
@@ -298,24 +366,23 @@ class ProfileScreen extends StatelessWidget {
                   child: SizedBox(
                     height: 8,
                     child: pendingCount == 0
-                        ? Container(color: AppColors.surfaceMuted)
+                        ? Container(color: p.surfaceMuted)
                         : Row(
                             children: [
                               if (highCount > 0)
                                 Expanded(
                                   flex: highCount,
-                                  child: Container(color: AppColors.highSolid),
+                                  child: Container(color: p.highSolid),
                                 ),
                               if (mediumCount > 0)
                                 Expanded(
                                   flex: mediumCount,
-                                  child:
-                                      Container(color: AppColors.mediumSolid),
+                                  child: Container(color: p.mediumSolid),
                                 ),
                               if (lowCount > 0)
                                 Expanded(
                                   flex: lowCount,
-                                  child: Container(color: AppColors.lowSolid),
+                                  child: Container(color: p.lowSolid),
                                 ),
                             ],
                           ),
@@ -324,44 +391,67 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          // Settings group
+          // Actions & Data Management
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: p.surface,
               borderRadius: BorderRadius.circular(20),
-              boxShadow: AppColors.cardShadow,
+              border: p.subtleBorder,
+              boxShadow: p.cardShadow,
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 _ActionTile(
                   icon: Icons.edit_outlined,
-                  iconColor: AppColors.primary,
-                  iconBg: AppColors.primaryContainer,
+                  iconColor: p.primary,
+                  iconBg: p.primaryContainer,
                   title: 'Edit profile details',
                   subtitle: 'Update name, register number, or department',
-                  trailing: const Icon(Icons.chevron_right_rounded,
-                      color: AppColors.textMuted),
+                  trailing: Icon(Icons.chevron_right_rounded,
+                      color: p.textMuted),
                   onTap: onEditProfile,
                 ),
                 const Divider(indent: 62),
                 _ActionTile(
+                  icon: Icons.upload_rounded,
+                  iconColor: p.secondary,
+                  iconBg: p.secondaryContainer,
+                  title: 'Export JSON backup',
+                  subtitle: 'Copy tasks, timetable, and profile backup',
+                  trailing: Icon(Icons.chevron_right_rounded,
+                      color: p.textMuted),
+                  onTap: onExportBackup,
+                ),
+                const Divider(indent: 62),
+                _ActionTile(
+                  icon: Icons.download_rounded,
+                  iconColor: p.lowText,
+                  iconBg: p.lowBg,
+                  title: 'Import JSON backup',
+                  subtitle: 'Restore validated backup into Drift SQLite',
+                  trailing: Icon(Icons.chevron_right_rounded,
+                      color: p.textMuted),
+                  onTap: onImportBackup,
+                ),
+                const Divider(indent: 62),
+                _ActionTile(
                   icon: Icons.restore_rounded,
-                  iconColor: AppColors.mediumText,
-                  iconBg: AppColors.mediumBg,
+                  iconColor: p.mediumText,
+                  iconBg: p.mediumBg,
                   title: 'Reset sample data',
-                  subtitle: 'Restore starter assignments and profile',
+                  subtitle: 'Restore starter assignments, timetable & profile',
                   onTap: onResetDemoData,
                 ),
                 const Divider(indent: 62),
-                const _ActionTile(
+                _ActionTile(
                   icon: Icons.storage_rounded,
-                  iconColor: AppColors.secondary,
-                  iconBg: AppColors.secondaryContainer,
-                  title: 'Local storage enabled',
-                  subtitle: 'Persisted offline with SharedPreferences',
+                  iconColor: p.primary,
+                  iconBg: p.primaryContainer,
+                  title: 'Drift SQLite database',
+                  subtitle: 'Transactional local storage + queued writes',
                 ),
               ],
             ),
@@ -385,9 +475,10 @@ class _ProfileInfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Row(
       children: [
-        Icon(icon, size: 19, color: AppColors.primary),
+        Icon(icon, size: 19, color: p.primary),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -395,18 +486,18 @@ class _ProfileInfoRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
-                  color: AppColors.textMuted,
+                  color: p.textMuted,
                   fontWeight: FontWeight.w500,
                 ),
               ),
               Text(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: p.textPrimary,
                 ),
               ),
             ],
@@ -434,12 +525,14 @@ class _BentoStatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: p.surface,
         borderRadius: BorderRadius.circular(18),
-        boxShadow: AppColors.cardShadow,
+        border: p.subtleBorder,
+        boxShadow: p.cardShadow,
       ),
       child: Row(
         children: [
@@ -459,21 +552,21 @@ class _BentoStatTile extends StatelessWidget {
               children: [
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     height: 1.05,
-                    color: AppColors.textPrimary,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                    color: p.textPrimary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: AppColors.textSecondary,
+                    color: p.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -507,6 +600,7 @@ class _ActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -531,23 +625,23 @@ class _ActionTile extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: p.textPrimary,
                       ),
                     ),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: p.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
-              if (trailing != null) trailing!,
+              ?trailing,
             ],
           ),
         ),

@@ -1,12 +1,16 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stud_planner/data/app_database.dart';
 import 'package:stud_planner/main.dart';
+import 'package:stud_planner/services/notification_service.dart';
+import 'package:stud_planner/services/storage_service.dart';
 import 'package:stud_planner/theme/app_theme.dart';
 
 const _fontDir =
@@ -48,28 +52,38 @@ Future<void> _saveBoundary(
   });
 }
 
-Widget _wrapWithRoboto(GlobalKey key) {
-  final base = AppTheme.light();
+ThemeData _withRoboto(ThemeData base) {
+  return base.copyWith(
+    textTheme: base.textTheme.apply(fontFamily: 'Roboto'),
+    primaryTextTheme: base.primaryTextTheme.apply(fontFamily: 'Roboto'),
+    appBarTheme: base.appBarTheme.copyWith(
+      titleTextStyle:
+          base.appBarTheme.titleTextStyle?.copyWith(fontFamily: 'Roboto'),
+    ),
+  );
+}
+
+Widget _appShell(
+  GlobalKey key,
+  StorageService storage,
+  NotificationService notifications,
+  ThemeMode mode,
+  ValueChanged<ThemeMode> onMode,
+) {
   return RepaintBoundary(
     key: key,
     child: MaterialApp(
       title: 'Student Planner',
       debugShowCheckedModeBanner: false,
-      theme: base.copyWith(
-        textTheme: base.textTheme.apply(fontFamily: 'Roboto'),
-        primaryTextTheme: base.primaryTextTheme.apply(fontFamily: 'Roboto'),
-        appBarTheme: base.appBarTheme.copyWith(
-          titleTextStyle:
-              base.appBarTheme.titleTextStyle?.copyWith(fontFamily: 'Roboto'),
-        ),
-        navigationBarTheme: base.navigationBarTheme.copyWith(
-          labelTextStyle: WidgetStateProperty.resolveWith((states) {
-            final s = base.navigationBarTheme.labelTextStyle?.resolve(states);
-            return s?.copyWith(fontFamily: 'Roboto');
-          }),
-        ),
+      theme: _withRoboto(AppTheme.light()),
+      darkTheme: _withRoboto(AppTheme.dark()),
+      themeMode: mode,
+      home: PlannerShell(
+        storage: storage,
+        notifications: notifications,
+        themeMode: mode,
+        onThemeModeChanged: onMode,
       ),
-      home: const PlannerShell(),
     ),
   );
 }
@@ -83,32 +97,43 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('capture all Student Planner screens', (tester) async {
+  testWidgets('capture light and dark Student Planner screens', (tester) async {
     tester.view.physicalSize = const Size(1179, 2556);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final storage =
+        StorageService(database: AppDatabase(NativeDatabase.memory()));
+    final notifications = NotificationService(enabled: false);
     final boundaryKey = GlobalKey();
-    await tester.pumpWidget(_wrapWithRoboto(boundaryKey));
+    ThemeMode currentMode = ThemeMode.light;
+
+    Widget buildHost() => StatefulBuilder(
+          builder: (context, setState) => _appShell(
+            boundaryKey,
+            storage,
+            notifications,
+            currentMode,
+            (next) => setState(() => currentMode = next),
+          ),
+        );
+
+    await tester.pumpWidget(buildHost());
     await tester.pumpAndSettle();
 
-    // 1. Home dashboard
+    // Light screenshots
     await _saveBoundary(tester, boundaryKey, '01_home_dashboard.png');
 
-    // 2. Tasks tab (All)
     await tester.tap(find.text('Tasks'));
     await _saveBoundary(tester, boundaryKey, '02_tasks_list.png');
 
-    // 3. Tasks filtered by High priority
     await tester.tap(find.text('High').first);
     await _saveBoundary(tester, boundaryKey, '03_tasks_high_filter.png');
 
-    // Clear filter before opening add form
     await tester.tap(find.text('All priorities'));
     await tester.pumpAndSettle();
 
-    // 4. Add Task screen
     await tester.tap(find.byTooltip('Add task'));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -118,36 +143,50 @@ void main() {
     await tester.tap(find.text('Data Structures'));
     await tester.tap(find.text('High'));
     await tester.tap(find.text('Tomorrow'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tomorrow 9 AM'));
     await _saveBoundary(tester, boundaryKey, '04_add_task_form.png');
 
-    // Pop back without saving to keep clean state or save it
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    // 5. Edit Task screen
     await tester.tap(find.text('Binary Tree Traversal Lab Report'));
     await _saveBoundary(tester, boundaryKey, '05_edit_task_form.png');
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    // 6. Weekly Timetable - Monday
     await tester.tap(find.text('Timetable'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mon'));
     await _saveBoundary(tester, boundaryKey, '06_timetable_monday.png');
 
-    // 7. Weekly Timetable - Thursday
+    await tester.tap(find.byTooltip('Add class'));
+    await _saveBoundary(tester, boundaryKey, '13_add_class_form.png');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Thu'));
     await _saveBoundary(tester, boundaryKey, '07_timetable_thursday.png');
 
-    // 8. Student Profile
     await tester.tap(find.text('Profile'));
     await _saveBoundary(tester, boundaryKey, '08_profile_screen.png');
 
-    // 9. Edit Profile screen
+    // Switch to Dark theme right inside Profile and capture dark screens
+    await tester.tap(find.text('Dark'));
+    await _saveBoundary(tester, boundaryKey, '12_dark_profile.png');
+
+    await tester.tap(find.text('Home'));
+    await _saveBoundary(tester, boundaryKey, '10_dark_home_dashboard.png');
+
+    await tester.tap(find.text('Timetable').last);
+    await _saveBoundary(tester, boundaryKey, '11_dark_timetable.png');
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Edit profile details'));
     await _saveBoundary(tester, boundaryKey, '09_edit_profile_screen.png');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await storage.dispose();
   });
 }

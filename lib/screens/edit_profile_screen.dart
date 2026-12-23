@@ -60,6 +60,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Edit profile')),
       body: Form(
@@ -70,21 +71,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: p.surface,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: AppColors.cardShadow,
+                border: p.subtleBorder,
+                boxShadow: p.cardShadow,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Student name',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                  _Label('Student name'),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: _nameController,
@@ -93,14 +88,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         v == null || v.trim().isEmpty ? 'Enter student name' : null,
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Register number',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                  _Label('Register number'),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: _regController,
@@ -110,14 +98,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         : null,
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Department',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                  _Label('Department'),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: _deptController,
@@ -126,17 +107,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         v == null || v.trim().isEmpty ? 'Enter department' : null,
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Year of study',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                  _Label('Year of study'),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<String>(
                     initialValue: _yearOfStudy,
+                    dropdownColor: p.surface,
                     items: _yearOptions
                         .map((year) =>
                             DropdownMenuItem(value: year, child: Text(year)))
@@ -156,6 +131,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w700,
+        color: p.textSecondary,
       ),
     );
   }

@@ -5,7 +5,16 @@ import '../theme/app_theme.dart';
 import '../utils/date_formatters.dart';
 
 class TimetableScreen extends StatefulWidget {
-  const TimetableScreen({super.key});
+  const TimetableScreen({
+    super.key,
+    required this.timetable,
+    required this.onAddClass,
+    required this.onEditClass,
+  });
+
+  final List<ClassSession> timetable;
+  final ValueChanged<int> onAddClass;
+  final ValueChanged<ClassSession> onEditClass;
 
   @override
   State<TimetableScreen> createState() => _TimetableScreenState();
@@ -32,8 +41,9 @@ class _TimetableScreenState extends State<TimetableScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final todayWeekday = DateTime.now().weekday;
-    final sessions = classesForDay(_selectedDay);
+    final sessions = classesForDay(widget.timetable, _selectedDay);
     final labCount = sessions.where((s) => s.isLab).length;
 
     return Scaffold(
@@ -44,28 +54,41 @@ class _TimetableScreenState extends State<TimetableScreen> {
           children: [
             const Text('Weekly timetable'),
             Text(
-              'Computer Science · Semester 6',
-              style: const TextStyle(
-                fontSize: 12.5,
+              'Tap any class to edit · stored in SQLite',
+              style: TextStyle(
+                fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
+                color: p.textSecondary,
                 letterSpacing: 0,
               ),
             ),
           ],
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: IconButton.filledTonal(
+              onPressed: () => widget.onAddClass(_selectedDay),
+              tooltip: 'Add class',
+              style: IconButton.styleFrom(
+                backgroundColor: p.primaryContainer,
+                foregroundColor: p.primary,
+              ),
+              icon: const Icon(Icons.add_rounded, size: 22),
+            ),
+          ),
+        ],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Elevated weekday selector
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             child: Row(
               children: _days.map((day) {
                 final selected = day == _selectedDay;
                 final isToday = day == todayWeekday;
-                final count = classesForDay(day).length;
+                final count = classesForDay(widget.timetable, day).length;
                 return Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(right: day == _days.last ? 0 : 7),
@@ -76,12 +99,11 @@ class _TimetableScreenState extends State<TimetableScreen> {
                         curve: Curves.easeOutCubic,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          gradient: selected ? AppColors.heroGradient : null,
-                          color: selected ? null : AppColors.surface,
+                          gradient: selected ? p.heroGradient : null,
+                          color: selected ? null : p.surface,
                           borderRadius: BorderRadius.circular(16),
-                          boxShadow: selected
-                              ? AppColors.primaryGlow
-                              : AppColors.cardShadow,
+                          border: selected ? null : p.subtleBorder,
+                          boxShadow: selected ? p.primaryGlow : p.cardShadow,
                         ),
                         child: Column(
                           children: [
@@ -90,9 +112,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: selected
-                                    ? Colors.white
-                                    : AppColors.textSecondary,
+                                color: selected ? Colors.white : p.textSecondary,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -101,9 +121,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
-                                color: selected
-                                    ? Colors.white
-                                    : AppColors.textPrimary,
+                                color: selected ? Colors.white : p.textPrimary,
                                 fontFeatures: const [
                                   FontFeature.tabularFigures(),
                                 ],
@@ -116,9 +134,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: isToday
-                                    ? (selected
-                                        ? AppColors.accentMint
-                                        : AppColors.primary)
+                                    ? (selected ? p.accentMint : p.primary)
                                     : Colors.transparent,
                               ),
                             ),
@@ -132,18 +148,21 @@ class _TimetableScreenState extends State<TimetableScreen> {
             ),
           ),
 
-          // Selected day title bar
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                Text(
-                  weekdayFull(_selectedDay),
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                    letterSpacing: -0.3,
+                Flexible(
+                  child: Text(
+                    weekdayFull(_selectedDay),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: p.textPrimary,
+                      letterSpacing: -0.3,
+                    ),
                   ),
                 ),
                 if (_selectedDay == todayWeekday) ...[
@@ -154,34 +173,35 @@ class _TimetableScreenState extends State<TimetableScreen> {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryContainer,
+                      color: p.primaryContainer,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Today',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
+                        color: p.primary,
                       ),
                     ),
                   ),
                 ],
+                const SizedBox(width: 8),
                 const Spacer(),
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceMuted,
+                    color: p.surfaceMuted,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     labCount > 0
                         ? '${sessions.length} classes · $labCount lab'
                         : '${sessions.length} classes',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: AppColors.textSecondary,
+                      color: p.textSecondary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -191,22 +211,33 @@ class _TimetableScreenState extends State<TimetableScreen> {
           ),
           const SizedBox(height: 14),
 
-          // Visual timeline list
           Expanded(
             child: sessions.isEmpty
-                ? const Center(
-                    child: Text(
-                      'No classes scheduled for this day.',
-                      style: TextStyle(color: AppColors.textSecondary),
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'No classes scheduled for ${weekdayFull(_selectedDay)}.',
+                          style: TextStyle(color: p.textSecondary),
+                        ),
+                        const SizedBox(height: 10),
+                        TextButton.icon(
+                          onPressed: () => widget.onAddClass(_selectedDay),
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('Add class'),
+                        ),
+                      ],
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
                     itemCount: sessions.length,
                     itemBuilder: (context, index) => _TimelineSessionRow(
                       session: sessions[index],
                       isFirst: index == 0,
                       isLast: index == sessions.length - 1,
+                      onTap: () => widget.onEditClass(sessions[index]),
                     ),
                   ),
           ),
@@ -221,22 +252,24 @@ class _TimelineSessionRow extends StatelessWidget {
     required this.session,
     required this.isFirst,
     required this.isLast,
+    required this.onTap,
   });
 
   final ClassSession session;
   final bool isFirst;
   final bool isLast;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final accent = AppColors.subjectColor(session.subject);
-    final tint = AppColors.subjectTint(session.subject);
+    final p = AppPalette.of(context);
+    final accent = p.subjectColor(session.subject);
+    final tint = p.subjectTint(session.subject);
 
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Time column
           SizedBox(
             width: 50,
             child: Padding(
@@ -246,20 +279,20 @@ class _TimelineSessionRow extends StatelessWidget {
                 children: [
                   Text(
                     session.startTime,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                      color: p.textPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     session.endTime,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: AppColors.textMuted,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                      color: p.textMuted,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -268,7 +301,6 @@ class _TimelineSessionRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
 
-          // Timeline rail & node dot
           SizedBox(
             width: 18,
             child: Column(
@@ -277,12 +309,7 @@ class _TimelineSessionRow extends StatelessWidget {
                   height: 20,
                   child: isFirst
                       ? null
-                      : Center(
-                          child: Container(
-                            width: 2,
-                            color: AppColors.border,
-                          ),
-                        ),
+                      : Center(child: Container(width: 2, color: p.border)),
                 ),
                 Container(
                   width: 12,
@@ -290,10 +317,10 @@ class _TimelineSessionRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: accent,
-                    border: Border.all(color: AppColors.background, width: 2.5),
+                    border: Border.all(color: p.background, width: 2.5),
                     boxShadow: [
                       BoxShadow(
-                        color: accent.withValues(alpha: 0.35),
+                        color: accent.withValues(alpha: 0.4),
                         blurRadius: 6,
                       ),
                     ],
@@ -302,135 +329,138 @@ class _TimelineSessionRow extends StatelessWidget {
                 Expanded(
                   child: isLast
                       ? const SizedBox.shrink()
-                      : Center(
-                          child: Container(
-                            width: 2,
-                            color: AppColors.border,
-                          ),
-                        ),
+                      : Center(child: Container(width: 2, color: p.border)),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 10),
 
-          // Subject card
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Container(
-                padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: p.surface,
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: AppColors.cardShadow,
+                  boxShadow: p.cardShadow,
                   border: Border.all(
                     color: session.isLab
-                        ? accent.withValues(alpha: 0.25)
-                        : Colors.transparent,
+                        ? accent.withValues(alpha: 0.4)
+                        : (p.isDark ? p.border : Colors.transparent),
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: tint,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            session.courseCode,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: accent,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        if (session.isLab)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryContainer,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Text(
-                              'Practical Lab',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primary,
+                clipBehavior: Clip.antiAlias,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: onTap,
+                    child: Padding(
+                      padding: const EdgeInsets.all(15),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: tint,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  session.courseCode,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: accent,
+                                  ),
+                                ),
                               ),
+                              const SizedBox(width: 6),
+                              if (session.isLab)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: p.primaryContainer,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    'Practical Lab',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: p.primary,
+                                    ),
+                                  ),
+                                ),
+                              const Spacer(),
+                              Icon(
+                                Icons.edit_outlined,
+                                size: 15,
+                                color: p.textMuted.withValues(alpha: 0.7),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            session.subject,
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w800,
+                              color: p.textPrimary,
+                              letterSpacing: -0.2,
                             ),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      session.subject,
-                      style: const TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                        letterSpacing: -0.2,
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Icon(Icons.location_on_outlined,
+                                  size: 14, color: accent),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  session.room,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: p.textSecondary,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Row(
+                            children: [
+                              Icon(Icons.person_outline_rounded,
+                                  size: 14, color: p.textMuted),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  session.instructor,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: p.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.location_on_outlined,
-                          size: 14,
-                          color: accent,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            session.room,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.person_outline_rounded,
-                          size: 14,
-                          color: AppColors.textMuted,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            session.instructor,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

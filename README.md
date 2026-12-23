@@ -1,15 +1,15 @@
-# Student Planner (Flutter)
+# Student Hub (Flutter)
 
-A clean, offline-first **Student Planner** mobile application built with **Flutter**, **Material Design 3**, **`setState()`**, **Flutter Navigator**, and **SharedPreferences**. It helps students organize assignments, priorities, deadlines, weekly classes, and profile details in one place with local persistence across app restarts.
+A clean, offline-first **Student Hub** mobile application built with **Flutter**, **Material Design 3**, **`setState()`**, **Flutter Navigator**, **Drift (SQLite)**, **local notifications**, and **Dark Theme**. It helps students organize assignments, priorities, reminders, weekly classes, and profile details in one place with hardened local persistence across app restarts.
 
 ## Features
 
-- **Home Dashboard**: Hero gradient card with custom-painted radial completion ring, live due-today/pending/completed stats, 2-column Bento quick-glance cards (High priority & Classes today), color-coded subject carousel, and today's activities.
-- **Task Management**: Add, edit, delete (with confirmation dialog and undo snackbar on swipe-to-delete), and toggle assignments between pending and completed with priority edge ribbons and 1-line note previews.
+- **Home Dashboard**: Hero gradient card with custom-painted radial completion ring, live due-today/pending/completed stats, 2-column Bento quick-glance cards (High priority & Classes today), color-coded subject carousel, and today's activities with reminder bell indicators.
+- **Task Management**: Add, edit, delete (with confirmation dialog and undo snackbar on swipe-to-delete), toggle assignments between pending and completed, and schedule optional **local notification reminders**.
 - **Task Priority & Filters**: Categorize tasks as **High**, **Medium**, or **Low** priority, filter with the floating segmented pill switcher and colored priority dot chips, and sort by due date or priority.
-- **Weekly Timetable**: Predefined Monday–Saturday class schedule laid out as a Structured-style visual timeline with weekday count pills, subject-colored nodes, room/faculty details, and highlighted practical labs.
-- **Student Profile**: Digital Campus ID card displaying student **name**, **register number**, **department**, and **year of study**, paired with 2×2 Bento stats, a pending priority mix bar, and an edit screen.
-- **Floating Navigation & Local Persistence**: Material 3 Expressive floating pill dock, squircle gradient `+` button, and offline storage using `SharedPreferences` that persists across app restarts.
+- **Editable Weekly Timetable**: Monday–Saturday Structured-style visual timeline stored in **Drift SQLite** — tap `+` to add a class or tap any class to edit/delete it, with highlighted practical labs and weekday count pills.
+- **Student Profile & Dark Theme**: Digital Campus ID card displaying student **name**, **register number**, **department**, and **year of study**, paired with **System / Light / Dark** appearance switcher, 2×2 Bento stats, pending priority mix bar, and editable profile.
+- **Hardened Local Persistence (Drift SQLite + Backup)**: Transactional SQLite database via **Drift** with one-time migration from legacy `SharedPreferences` keys, serialized write queue, error rollback snackbars, and **JSON export/import backup** in Profile.
 
 ## Technology Stack
 
@@ -18,32 +18,39 @@ A clean, offline-first **Student Planner** mobile application built with **Flutt
 | Frontend | Flutter (Material Design 3) |
 | Language | Dart |
 | State Management | `setState()` |
-| Navigation | `Navigator.push` / `Navigator.pop` + Bottom `NavigationBar` |
-| Local Storage | `shared_preferences` |
+| Navigation | `Navigator.push` / `Navigator.pop` + Floating Pill Dock |
+| Local Database | `drift` + `drift_flutter` (SQLite) |
+| Notifications | `flutter_local_notifications` + `timezone` |
+| Preferences | `shared_preferences` (`ThemeMode` + one-time migration flag) |
 | Backend | Not required |
 
 ## Project Structure
 
 ```text
 lib/
-├── main.dart                       # App entry point, MaterialApp theme, PlannerShell state owner
+├── main.dart                       # App entry point, light/dark themes, PlannerShell state & rollback handling
+├── data/
+│   ├── app_database.dart           # Drift SQLite schema (tasks, class_sessions, profiles) & atomic transactions
+│   └── app_database.g.dart         # Generated Drift code
 ├── models/
-│   ├── class_session.dart          # ClassSession model & predefined weekly timetable
+│   ├── class_session.dart          # ClassSession model, JSON serialization & initial timetable seed
 │   ├── student_profile.dart        # StudentProfile model & JSON serialization
-│   └── task_item.dart              # TaskItem model, TaskPriority enum, sample seed data
+│   └── task_item.dart              # TaskItem model (with optional reminderAt), TaskPriority enum & seed data
 ├── screens/
+│   ├── class_session_form_screen.dart  # Add / Edit / Delete timetable class screen
 │   ├── edit_profile_screen.dart    # Edit student name, register number, department, year
 │   ├── home_screen.dart            # Home dashboard
-│   ├── profile_screen.dart         # Student profile & overview metrics
-│   ├── task_form_screen.dart       # Add / Edit task screen
+│   ├── profile_screen.dart         # Campus ID, appearance switcher, stats & JSON backup
+│   ├── task_form_screen.dart       # Add / Edit task screen with reminder picker
 │   ├── tasks_screen.dart           # Task management with filters, sorting & swipe-to-delete
-│   └── timetable_screen.dart       # Predefined weekly class schedule
+│   └── timetable_screen.dart       # Editable weekly class schedule timeline
 ├── services/
-│   └── storage_service.dart        # SharedPreferences read/write wrapper
+│   ├── notification_service.dart   # Local scheduled reminders (flutter_local_notifications + timezone)
+│   └── storage_service.dart        # Drift wrapper, write queue, legacy migration, theme pref & JSON backup
 ├── theme/
-│   └── app_theme.dart              # Material 3 color palette & component themes
+│   └── app_theme.dart              # AppPalette ThemeExtension for cohesive Light & Dark themes
 ├── utils/
-│   └── date_formatters.dart        # Lightweight date & relative due-date helpers
+│   └── date_formatters.dart        # Lightweight date, time & relative due-date helpers
 └── widgets/
     ├── premium_ui.dart             # RadialProgressRing, HeroPatternPainter, FloatingNavDock, pill controls
     └── task_card.dart              # Reusable TaskCard & PriorityBadge widgets
@@ -62,6 +69,14 @@ lib/
 | Timetable (Thursday) | Student Profile | Edit Profile |
 | :---: | :---: | :---: |
 | ![Timetable Thursday](screenshots/07_timetable_thursday.png) | ![Student Profile](screenshots/08_profile_screen.png) | ![Edit Profile](screenshots/09_edit_profile_screen.png) |
+
+| Dark Home Dashboard | Dark Timetable | Dark Profile |
+| :---: | :---: | :---: |
+| ![Dark Home](screenshots/10_dark_home_dashboard.png) | ![Dark Timetable](screenshots/11_dark_timetable.png) | ![Dark Profile](screenshots/12_dark_profile.png) |
+
+| Add Class |
+| :---: |
+| ![Add Class](screenshots/13_add_class_form.png) |
 
 ## Demo Video
 

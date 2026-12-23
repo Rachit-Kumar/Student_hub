@@ -62,8 +62,8 @@ class _TasksScreenState extends State<TasksScreen> {
     list.sort((a, b) {
       if (a.isCompleted != b.isCompleted) return a.isCompleted ? 1 : -1;
       if (_sortMode == _SortMode.priority) {
-        final p = a.priority.sortWeight.compareTo(b.priority.sortWeight);
-        if (p != 0) return p;
+        final pr = a.priority.sortWeight.compareTo(b.priority.sortWeight);
+        if (pr != 0) return pr;
         return a.dueDate.compareTo(b.dueDate);
       } else {
         final d = a.dueDate.compareTo(b.dueDate);
@@ -76,6 +76,7 @@ class _TasksScreenState extends State<TasksScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final pendingCount = widget.tasks.where((t) => !t.isCompleted).length;
     final completedCount = widget.tasks.where((t) => t.isCompleted).length;
     final filtered = _filteredTasks;
@@ -89,10 +90,10 @@ class _TasksScreenState extends State<TasksScreen> {
             const Text('Tasks'),
             Text(
               '$pendingCount pending · $completedCount completed',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
+                color: p.textSecondary,
                 letterSpacing: 0,
               ),
             ),
@@ -105,28 +106,25 @@ class _TasksScreenState extends State<TasksScreen> {
               tooltip: 'Sort tasks',
               initialValue: _sortMode,
               onSelected: (mode) => setState(() => _sortMode = mode),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: p.surface,
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: AppColors.cardShadow,
+                  border: p.subtleBorder,
+                  boxShadow: p.cardShadow,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.swap_vert_rounded,
-                        size: 17, color: AppColors.primary),
+                    Icon(Icons.swap_vert_rounded, size: 17, color: p.primary),
                     const SizedBox(width: 4),
                     Text(
                       _sortMode == _SortMode.dueDate ? 'Date' : 'Priority',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: p.textPrimary,
                       ),
                     ),
                   ],
@@ -171,25 +169,20 @@ class _TasksScreenState extends State<TasksScreen> {
                 _PriorityPillChip(
                   label: 'All priorities',
                   selected: _priorityFilter == null,
-                  accent: AppColors.primary,
-                  selectedBg: AppColors.primaryContainer,
+                  accent: p.primary,
+                  selectedBg: p.primaryContainer,
                   onTap: () => setState(() => _priorityFilter = null),
                 ),
                 const SizedBox(width: 8),
                 ...TaskPriority.values.map((priority) {
-                  final dot = switch (priority) {
-                    TaskPriority.high => AppColors.highSolid,
-                    TaskPriority.medium => AppColors.mediumSolid,
-                    TaskPriority.low => AppColors.lowSolid,
-                  };
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: _PriorityPillChip(
                       label: priority.label,
                       selected: _priorityFilter == priority,
-                      accent: priority.textColor,
-                      dotColor: dot,
-                      selectedBg: priority.backgroundColor,
+                      accent: p.priorityText(priority),
+                      dotColor: p.prioritySolid(priority),
+                      selectedBg: p.priorityBg(priority),
                       onTap: () => setState(() {
                         _priorityFilter =
                             _priorityFilter == priority ? null : priority;
@@ -213,13 +206,13 @@ class _TasksScreenState extends State<TasksScreen> {
                             width: 64,
                             height: 64,
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceMuted,
+                              color: p.surfaceMuted,
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.inbox_outlined,
                               size: 30,
-                              color: AppColors.textMuted,
+                              color: p.textMuted,
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -227,21 +220,21 @@ class _TasksScreenState extends State<TasksScreen> {
                             widget.tasks.isEmpty
                                 ? 'No assignments yet'
                                 : 'No tasks match these filters',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                              color: p.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             widget.tasks.isEmpty
-                                ? 'Tap Add task to create your first assignment.'
+                                ? 'Tap + to create your first assignment.'
                                 : 'Try clearing a filter to see more tasks.',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13.5,
-                              color: AppColors.textSecondary,
+                              color: p.textSecondary,
                             ),
                           ),
                         ],
@@ -261,7 +254,7 @@ class _TasksScreenState extends State<TasksScreen> {
                           alignment: Alignment.centerRight,
                           padding: const EdgeInsets.only(right: 22),
                           decoration: BoxDecoration(
-                            color: AppColors.highSolid,
+                            color: p.highSolid,
                             borderRadius: BorderRadius.circular(18),
                           ),
                           child: const Row(
@@ -316,19 +309,20 @@ class _PriorityPillChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? selectedBg : AppColors.surface,
+          color: selected ? selectedBg : p.surface,
           borderRadius: BorderRadius.circular(20),
-          boxShadow: selected ? null : AppColors.cardShadow,
+          boxShadow: selected ? null : p.cardShadow,
           border: Border.all(
             color: selected
-                ? accent.withValues(alpha: 0.35)
-                : Colors.transparent,
+                ? accent.withValues(alpha: 0.45)
+                : (p.isDark ? p.border : Colors.transparent),
           ),
         ),
         child: Row(
@@ -350,7 +344,7 @@ class _PriorityPillChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: selected ? accent : AppColors.textSecondary,
+                color: selected ? accent : p.textSecondary,
               ),
             ),
           ],

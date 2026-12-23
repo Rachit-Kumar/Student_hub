@@ -18,7 +18,7 @@ class HeroPatternPainter extends CustomPainter {
       ..strokeWidth = 1.4;
 
     final fillPaint = Paint()
-      ..color = AppColors.accentMint.withValues(alpha: opacity * 1.1)
+      ..color = const Color(0xFF6EE7B7).withValues(alpha: opacity * 1.1)
       ..style = PaintingStyle.fill;
 
     canvas.drawCircle(
@@ -144,7 +144,7 @@ class _RingPainter extends CustomPainter {
       oldDelegate.progress != progress || oldDelegate.strokeWidth != strokeWidth;
 }
 
-/// Recessed segmented pill control with a floating white active pill.
+/// Recessed segmented pill control with a floating active pill.
 class PillSegmentedControl<T> extends StatelessWidget {
   const PillSegmentedControl({
     super.key,
@@ -159,11 +159,13 @@ class PillSegmentedControl<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: p.surfaceMuted,
         borderRadius: BorderRadius.circular(14),
+        border: p.isDark ? Border.all(color: p.border) : null,
       ),
       child: Row(
         children: items.map((item) {
@@ -177,9 +179,9 @@ class PillSegmentedControl<T> extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 decoration: BoxDecoration(
-                  color: isActive ? AppColors.surface : Colors.transparent,
+                  color: isActive ? p.surface : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
-                  boxShadow: isActive
+                  boxShadow: isActive && !p.isDark
                       ? [
                           BoxShadow(
                             color: const Color(0xFF101828).withValues(alpha: 0.08),
@@ -197,9 +199,7 @@ class PillSegmentedControl<T> extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
-                    color: isActive
-                        ? AppColors.textPrimary
-                        : AppColors.textSecondary,
+                    color: isActive ? p.textPrimary : p.textSecondary,
                   ),
                 ),
               ),
@@ -231,6 +231,7 @@ class FloatingNavDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return SafeArea(
       top: false,
       child: Padding(
@@ -238,23 +239,26 @@ class FloatingNavDock extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           decoration: BoxDecoration(
-            color: AppColors.surface.withValues(alpha: 0.96),
+            color: p.surface.withValues(alpha: p.isDark ? 0.96 : 0.96),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.8),
+              color: p.isDark
+                  ? p.border
+                  : Colors.white.withValues(alpha: 0.8),
               width: 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF101828).withValues(alpha: 0.10),
+                color: Colors.black.withValues(alpha: p.isDark ? 0.45 : 0.10),
                 blurRadius: 28,
                 offset: const Offset(0, 10),
               ),
-              BoxShadow(
-                color: const Color(0xFF101828).withValues(alpha: 0.04),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
+              if (!p.isDark)
+                BoxShadow(
+                  color: const Color(0xFF101828).withValues(alpha: 0.04),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
             ],
           ),
           child: Row(
@@ -275,7 +279,7 @@ class FloatingNavDock extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 9),
                       decoration: BoxDecoration(
                         color: selected
-                            ? AppColors.primaryContainer.withValues(alpha: 0.85)
+                            ? p.primaryContainer.withValues(alpha: 0.9)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(22),
                       ),
@@ -285,9 +289,7 @@ class FloatingNavDock extends StatelessWidget {
                           Icon(
                             selected ? item.$2 : item.$1,
                             size: 21,
-                            color: selected
-                                ? AppColors.primary
-                                : AppColors.textSecondary,
+                            color: selected ? p.primary : p.textSecondary,
                           ),
                           const SizedBox(height: 3),
                           Text(
@@ -296,9 +298,7 @@ class FloatingNavDock extends StatelessWidget {
                               fontSize: 11,
                               fontWeight:
                                   selected ? FontWeight.w700 : FontWeight.w500,
-                              color: selected
-                                  ? AppColors.primary
-                                  : AppColors.textSecondary,
+                              color: selected ? p.primary : p.textSecondary,
                             ),
                           ),
                         ],
@@ -315,7 +315,7 @@ class FloatingNavDock extends StatelessWidget {
   }
 }
 
-/// Gradient full-width primary action button.
+/// Gradient full-width primary action button backed by a semantic FilledButton.
 class PrimaryGradientButton extends StatelessWidget {
   const PrimaryGradientButton({
     super.key,
@@ -330,13 +330,14 @@ class PrimaryGradientButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryLight],
+          colors: [Color(0xFF0E4D3E), Color(0xFF166B56)],
         ),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: AppColors.primaryGlow,
+        boxShadow: p.primaryGlow,
       ),
       child: FilledButton(
         onPressed: onPressed,

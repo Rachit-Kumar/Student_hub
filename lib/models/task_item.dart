@@ -1,6 +1,3 @@
-import 'package:flutter/material.dart';
-
-import '../theme/app_theme.dart';
 import '../utils/date_formatters.dart';
 
 enum TaskPriority {
@@ -20,24 +17,6 @@ enum TaskPriority {
         TaskPriority.low => 2,
       };
 
-  Color get textColor => switch (this) {
-        TaskPriority.high => AppColors.highText,
-        TaskPriority.medium => AppColors.mediumText,
-        TaskPriority.low => AppColors.lowText,
-      };
-
-  Color get backgroundColor => switch (this) {
-        TaskPriority.high => AppColors.highBg,
-        TaskPriority.medium => AppColors.mediumBg,
-        TaskPriority.low => AppColors.lowBg,
-      };
-
-  Color get borderColor => switch (this) {
-        TaskPriority.high => AppColors.highBorder,
-        TaskPriority.medium => AppColors.mediumBorder,
-        TaskPriority.low => AppColors.lowBorder,
-      };
-
   static TaskPriority fromName(String? value) {
     return TaskPriority.values.firstWhere(
       (p) => p.name == value,
@@ -55,6 +34,7 @@ class TaskItem {
     required this.priority,
     this.notes = '',
     this.isCompleted = false,
+    this.reminderAt,
   });
 
   final String id;
@@ -64,6 +44,7 @@ class TaskItem {
   final DateTime dueDate;
   final TaskPriority priority;
   final bool isCompleted;
+  final DateTime? reminderAt;
 
   bool isDueToday({DateTime? now}) =>
       isSameDay(dueDate, now ?? DateTime.now());
@@ -71,6 +52,12 @@ class TaskItem {
   bool isOverdue({DateTime? now}) {
     if (isCompleted) return false;
     return dateOnly(dueDate).isBefore(dateOnly(now ?? DateTime.now()));
+  }
+
+  bool hasActiveReminder({DateTime? now}) {
+    final reminder = reminderAt;
+    if (isCompleted || reminder == null) return false;
+    return reminder.isAfter(now ?? DateTime.now());
   }
 
   TaskItem copyWith({
@@ -81,6 +68,8 @@ class TaskItem {
     DateTime? dueDate,
     TaskPriority? priority,
     bool? isCompleted,
+    DateTime? reminderAt,
+    bool clearReminder = false,
   }) {
     return TaskItem(
       id: id ?? this.id,
@@ -90,6 +79,7 @@ class TaskItem {
       dueDate: dueDate ?? this.dueDate,
       priority: priority ?? this.priority,
       isCompleted: isCompleted ?? this.isCompleted,
+      reminderAt: clearReminder ? null : (reminderAt ?? this.reminderAt),
     );
   }
 
@@ -101,24 +91,31 @@ class TaskItem {
         'dueDate': dateOnly(dueDate).toIso8601String(),
         'priority': priority.name,
         'isCompleted': isCompleted,
+        'reminderAt': reminderAt?.toIso8601String(),
       };
 
   factory TaskItem.fromJson(Map<String, dynamic> json) {
     final parsedDate = DateTime.tryParse(json['dueDate'] as String? ?? '');
+    final parsedReminder = json['reminderAt'] is String
+        ? DateTime.tryParse(json['reminderAt'] as String)
+        : null;
     return TaskItem(
-      id: json['id'] as String? ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      id: json['id'] as String? ??
+          DateTime.now().microsecondsSinceEpoch.toString(),
       title: json['title'] as String? ?? 'Untitled task',
       subject: json['subject'] as String? ?? 'General',
       notes: json['notes'] as String? ?? '',
       dueDate: dateOnly(parsedDate ?? DateTime.now()),
       priority: TaskPriority.fromName(json['priority'] as String?),
       isCompleted: json['isCompleted'] as bool? ?? false,
+      reminderAt: parsedReminder,
     );
   }
 }
 
 List<TaskItem> seedSampleTasks({DateTime? now}) {
-  final today = dateOnly(now ?? DateTime.now());
+  final base = now ?? DateTime.now();
+  final today = dateOnly(base);
   return [
     TaskItem(
       id: 'task-1',
@@ -127,6 +124,10 @@ List<TaskItem> seedSampleTasks({DateTime? now}) {
       notes: 'Include inorder, preorder, and postorder complexity notes.',
       dueDate: today,
       priority: TaskPriority.high,
+      reminderAt: DateTime(today.year, today.month, today.day, 20, 0)
+              .isAfter(base)
+          ? DateTime(today.year, today.month, today.day, 20, 0)
+          : today.add(const Duration(days: 1, hours: 9)),
     ),
     TaskItem(
       id: 'task-2',

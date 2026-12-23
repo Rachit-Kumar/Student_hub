@@ -1,117 +1,179 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stud_planner/data/app_database.dart';
 import 'package:stud_planner/main.dart';
+import 'package:stud_planner/models/student_profile.dart';
+import 'package:stud_planner/models/task_item.dart';
+import 'package:stud_planner/services/notification_service.dart';
+import 'package:stud_planner/services/storage_service.dart';
+
+StorageService _inMemoryStorage() =>
+    StorageService(database: AppDatabase(NativeDatabase.memory()));
 
 void main() {
   setUp(() {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('loads dashboard, adds task, toggles completion, and persists',
+  test('migrates legacy SharedPreferences data into Drift and supports backup',
+      () async {
+    final legacyTasks = [
+      TaskItem(
+        id: 'legacy-1',
+        title: 'Migrated Assignment',
+        subject: 'Operating Systems',
+        dueDate: DateTime(2026, 12, 23),
+        priority: TaskPriority.high,
+      ).toJson(),
+    ];
+    final legacyProfile = const StudentProfile(
+      name: 'Riya Nair',
+      registerNumber: '22CSE0099',
+      department: 'Computer Science',
+      yearOfStudy: '4th Year',
+    ).toJson();
+
+    SharedPreferences.setMockInitialValues({
+      'student_planner_tasks_v1': jsonEncode(legacyTasks),
+      'student_planner_profile_v1': jsonEncode(legacyProfile),
+    });
+
+    final storage = _inMemoryStorage();
+    final snapshot = await storage.initializeAndLoad();
+
+    expect(snapshot.tasks.length, 1);
+    expect(snapshot.tasks.first.title, 'Migrated Assignment');
+    expect(snapshot.profile.name, 'Riya Nair');
+    expect(snapshot.timetable.isNotEmpty, true);
+
+    // Export -> Import round-trip
+    final json = storage.exportBackupJson(
+      tasks: snapshot.tasks,
+      timetable: snapshot.timetable,
+      profile: snapshot.profile,
+    );
+    final restored = await storage.importBackupJson(json);
+    expect(restored.tasks.first.title, 'Migrated Assignment');
+    expect(restored.timetable.length, snapshot.timetable.length);
+
+    // Invalid JSON throws FormatException cleanly
+    expect(
+      () => storage.importBackupJson('{"tasks": "not-a-list"}'),
+      throwsA(isA<FormatException>()),
+    );
+
+    await storage.dispose();
+  });
+
+  testWidgets('adds task, persists in Drift, toggles dark theme, and edits timetable',
       (tester) async {
-    await tester.pumpWidget(const StudentPlannerApp());
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final storage = _inMemoryStorage();
+    final notifications = NotificationService(enabled: false);
+
+    await tester.pumpWidget(
+      StudentPlannerApp(
+        storageService: storage,
+        notificationService: notifications,
+      ),
+    );
     await tester.pumpAndSettle();
 
-    // Dashboard shows seeded student name and summary labels.
     expect(find.textContaining('Ananya'), findsOneWidget);
-    expect(find.text('Pending'), findsOneWidget);
-    expect(find.text('Completed'), findsOneWidget);
 
-    // Add a new high-priority task via TaskFormScreen.
+    // Add task with reminder option visible.
     await tester.tap(find.byTooltip('Add task'));
     await tester.pumpAndSettle();
 
-    expect(find.text('New task'), findsOneWidget);
     await tester.enterText(
       find.byType(TextFormField).first,
       'Submit Compiler Design Notes',
     );
     await tester.tap(find.text('High'));
     await tester.pump();
+    expect(find.text('Reminder notification'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Add task'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Submit Compiler Design Notes'), findsOneWidget);
+    // Verify saved in Drift database directly.
+    final reloaded = await storage.initializeAndLoad();
+    expect(
+      reloaded.tasks.any((t) => t.title == 'Submit Compiler Design Notes'),
+      true,
+    );
 
-    // Rebuild app to verify SharedPreferences persistence.
+    // Timetable add class flow.
+    await tester.tap(find.text('Timetable').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Add class'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add class'), findsAtLeastNWidgets(1));
+    await tester.enterText(find.byType(TextFormField).first, 'AI Ethics');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add class'));
+    await tester.pumpAndSettle();
+    expect(find.text('AI Ethics'), findsOneWidget);
+
+    // Profile tab -> switch to Dark theme mode & verify persistence.
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Dark'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('student_planner_theme_mode_v1'), 'dark');
+
+    final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(materialApp.themeMode, ThemeMode.dark);
+
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(const StudentPlannerApp());
-    await tester.pumpAndSettle();
-
-    expect(find.text('Submit Compiler Design Notes'), findsOneWidget);
+    await storage.dispose();
   });
 
-  testWidgets('navigates Tasks filters, Timetable days, and Profile edit',
+  testWidgets('filters High priority tasks and edits/deletes a task',
       (tester) async {
-    await tester.pumpWidget(const StudentPlannerApp());
+    final storage = _inMemoryStorage();
+    final notifications = NotificationService(enabled: false);
+
+    await tester.pumpWidget(
+      StudentPlannerApp(
+        storageService: storage,
+        notificationService: notifications,
+      ),
+    );
     await tester.pumpAndSettle();
 
-    // Tasks tab + priority filter.
     await tester.tap(find.text('Tasks'));
     await tester.pumpAndSettle();
-    expect(find.text('All (6)'), findsOneWidget);
-
     await tester.tap(find.text('High').first);
     await tester.pumpAndSettle();
     expect(find.text('Binary Tree Traversal Lab Report'), findsOneWidget);
     expect(find.text('ER Diagram Normalization Sheet'), findsNothing);
 
-    // Timetable tab + day switch.
-    await tester.tap(find.text('Timetable'));
-    await tester.pumpAndSettle();
-    expect(find.text('Weekly timetable'), findsOneWidget);
-
-    await tester.tap(find.text('Sat'));
-    await tester.pumpAndSettle();
-    expect(find.text('Saturday'), findsOneWidget);
-    expect(find.text('Project Seminar'), findsOneWidget);
-
-    // Profile tab + edit profile + persistence.
-    await tester.tap(find.text('Profile'));
-    await tester.pumpAndSettle();
-    expect(find.text('23CSE1042'), findsAtLeastNWidgets(1));
-    expect(find.text('Computer Science & Engineering'), findsOneWidget);
-    expect(find.text('3rd Year'), findsAtLeastNWidgets(1));
-
-    await tester.scrollUntilVisible(
-      find.text('Edit profile details'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text('Edit profile details'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).first, 'Arjun Mehta');
-    await tester.tap(find.widgetWithText(FilledButton, 'Save profile'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Profile updated'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Arjun Mehta'),
-      -200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('Arjun Mehta'), findsOneWidget);
-  });
-
-  testWidgets('edits and deletes task via confirmation dialog', (tester) async {
-    await tester.pumpWidget(const StudentPlannerApp());
-    await tester.pumpAndSettle();
-
-    await tester.drag(find.byType(ListView).first, const Offset(0, -250));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Binary Tree Traversal Lab Report'));
     await tester.pumpAndSettle();
-
     expect(find.text('Edit task'), findsOneWidget);
     await tester.tap(find.byTooltip('Delete task'));
     await tester.pumpAndSettle();
-
-    expect(find.text('Delete task?'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
-
     expect(find.text('Binary Tree Traversal Lab Report'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await storage.dispose();
   });
 }

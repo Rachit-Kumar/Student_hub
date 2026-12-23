@@ -31,6 +31,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   late DateTime _dueDate;
   late TaskPriority _priority;
   late bool _isCompleted;
+  DateTime? _reminderAt;
 
   bool get _isEditing => widget.existingTask != null;
 
@@ -44,6 +45,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     _dueDate = dateOnly(existing?.dueDate ?? DateTime.now());
     _priority = existing?.priority ?? TaskPriority.medium;
     _isCompleted = existing?.isCompleted ?? false;
+    _reminderAt = existing?.reminderAt;
   }
 
   @override
@@ -67,6 +69,36 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     }
   }
 
+  Future<void> _pickReminder() async {
+    final now = DateTime.now();
+    final initial = _reminderAt != null && _reminderAt!.isAfter(now)
+        ? _reminderAt!
+        : now.add(const Duration(hours: 1));
+
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: dateOnly(initial),
+      firstDate: dateOnly(now),
+      lastDate: DateTime(now.year + 3),
+    );
+    if (pickedDate == null || !mounted) return;
+
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: initial.hour, minute: initial.minute),
+    );
+    if (pickedTime == null || !mounted) return;
+
+    final combined = DateTime(
+      pickedDate.year,
+      pickedDate.month,
+      pickedDate.day,
+      pickedTime.hour,
+      pickedTime.minute,
+    );
+    setState(() => _reminderAt = combined);
+  }
+
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     final subjectText = _subjectController.text.trim();
@@ -79,6 +111,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       dueDate: _dueDate,
       priority: _priority,
       isCompleted: _isCompleted,
+      reminderAt: _reminderAt,
     );
     Navigator.of(context).pop(TaskFormResult.saved(task));
   }
@@ -86,10 +119,10 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   Future<void> _confirmDelete() async {
     final existing = widget.existingTask;
     if (existing == null) return;
+    final p = AppPalette.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Delete task?'),
         content: Text('"${existing.title}" will be permanently removed.'),
         actions: [
@@ -99,7 +132,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.highSolid),
+            style: FilledButton.styleFrom(backgroundColor: p.highSolid),
             child: const Text('Delete'),
           ),
         ],
@@ -112,7 +145,12 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final today = dateOnly(DateTime.now());
+    final p = AppPalette.of(context);
+    final now = DateTime.now();
+    final today = dateOnly(now);
+    final tomorrow9am = today.add(const Duration(days: 1, hours: 9));
+    final today6pm = DateTime(today.year, today.month, today.day, 18, 0);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit task' : 'New task'),
@@ -124,8 +162,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                 onPressed: _confirmDelete,
                 tooltip: 'Delete task',
                 style: IconButton.styleFrom(
-                  backgroundColor: AppColors.highBg,
-                  foregroundColor: AppColors.highSolid,
+                  backgroundColor: p.highBg,
+                  foregroundColor: p.highSolid,
                 ),
                 icon: const Icon(Icons.delete_outline_rounded, size: 20),
               ),
@@ -135,7 +173,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 18),
           children: [
             _FormCard(
               children: [
@@ -176,8 +214,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                   children: commonSubjects.map((subject) {
                     final selected =
                         _subjectController.text.trim().toLowerCase() ==
-                        subject.toLowerCase();
-                    final accent = AppColors.subjectColor(subject);
+                            subject.toLowerCase();
+                    final accent = p.subjectColor(subject);
                     return GestureDetector(
                       onTap: () =>
                           setState(() => _subjectController.text = subject),
@@ -189,8 +227,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: selected
-                              ? accent.withValues(alpha: 0.14)
-                              : AppColors.surfaceMuted,
+                              ? accent.withValues(alpha: 0.16)
+                              : p.surfaceMuted,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: selected ? accent : Colors.transparent,
@@ -216,9 +254,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                 fontWeight: selected
                                     ? FontWeight.w700
                                     : FontWeight.w600,
-                                color: selected
-                                    ? accent
-                                    : AppColors.textSecondary,
+                                color: selected ? accent : p.textSecondary,
                               ),
                             ),
                           ],
@@ -229,19 +265,15 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             _FormCard(
               children: [
                 const _FieldLabel('Priority'),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Row(
                   children: TaskPriority.values.map((priority) {
                     final selected = _priority == priority;
-                    final dot = switch (priority) {
-                      TaskPriority.high => AppColors.highSolid,
-                      TaskPriority.medium => AppColors.mediumSolid,
-                      TaskPriority.low => AppColors.lowSolid,
-                    };
+                    final dot = p.prioritySolid(priority);
                     return Expanded(
                       child: Padding(
                         padding: EdgeInsets.only(
@@ -251,16 +283,14 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                           onTap: () => setState(() => _priority = priority),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 160),
-                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
                               color: selected
-                                  ? priority.backgroundColor
-                                  : AppColors.surfaceMuted,
+                                  ? p.priorityBg(priority)
+                                  : p.surfaceMuted,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: selected
-                                    ? dot
-                                    : Colors.transparent,
+                                color: selected ? dot : Colors.transparent,
                                 width: 1.4,
                               ),
                             ),
@@ -284,8 +314,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                         ? FontWeight.w800
                                         : FontWeight.w600,
                                     color: selected
-                                        ? priority.textColor
-                                        : AppColors.textSecondary,
+                                        ? p.priorityText(priority)
+                                        : p.textSecondary,
                                   ),
                                 ),
                               ],
@@ -296,7 +326,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                     );
                   }).toList(),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 const _FieldLabel('Due date'),
                 const SizedBox(height: 6),
                 InkWell(
@@ -305,34 +335,31 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
-                      vertical: 13,
+                      vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceMuted,
+                      color: p.surfaceMuted,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Row(
                       children: [
-                        const Icon(
-                          Icons.calendar_today_rounded,
-                          size: 17,
-                          color: AppColors.primary,
-                        ),
+                        Icon(Icons.calendar_today_rounded,
+                            size: 16, color: p.primary),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             formatFullDate(_dueDate),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
+                              color: p.textPrimary,
                             ),
                           ),
                         ),
-                        const Text(
+                        Text(
                           'Change',
                           style: TextStyle(
-                            color: AppColors.primary,
+                            color: p.primary,
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
                           ),
@@ -359,9 +386,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: selected
-                              ? AppColors.primaryContainer
-                              : AppColors.surfaceMuted,
+                          color: selected ? p.primaryContainer : p.surfaceMuted,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -369,9 +394,109 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: selected
-                                ? AppColors.primary
-                                : AppColors.textSecondary,
+                            color: selected ? p.primary : p.textSecondary,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _FormCard(
+              children: [
+                Row(
+                  children: [
+                    const _FieldLabel('Reminder notification'),
+                    const Spacer(),
+                    if (_reminderAt != null)
+                      GestureDetector(
+                        onTap: () => setState(() => _reminderAt = null),
+                        child: Text(
+                          'Clear',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: p.highText,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                InkWell(
+                  onTap: _pickReminder,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: p.surfaceMuted,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _reminderAt != null
+                              ? Icons.notifications_active_rounded
+                              : Icons.notifications_none_rounded,
+                          size: 18,
+                          color: _reminderAt != null ? p.primary : p.textMuted,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _reminderAt != null
+                                ? formatDateTimeShort(_reminderAt!)
+                                : 'No reminder set',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: _reminderAt != null
+                                  ? p.textPrimary
+                                  : p.textSecondary,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          _reminderAt != null ? 'Edit' : 'Set time',
+                          style: TextStyle(
+                            color: p.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    if (today6pm.isAfter(now)) ('Today 6 PM', today6pm),
+                    ('Tomorrow 9 AM', tomorrow9am),
+                  ].map((preset) {
+                    return GestureDetector(
+                      onTap: () => setState(() => _reminderAt = preset.$2),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: p.surfaceMuted,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          preset.$1,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: p.textSecondary,
                           ),
                         ),
                       ),
@@ -398,7 +523,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                 if (_isEditing) ...[
                   const SizedBox(height: 10),
                   Material(
-                    color: AppColors.surfaceMuted,
+                    color: p.surfaceMuted,
                     borderRadius: BorderRadius.circular(14),
                     clipBehavior: Clip.antiAlias,
                     child: SwitchListTile(
@@ -420,25 +545,13 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF101828).withValues(alpha: 0.04),
-              blurRadius: 12,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-            child: PrimaryGradientButton(
-              label: _isEditing ? 'Save changes' : 'Add task',
-              icon: _isEditing ? Icons.check_rounded : Icons.add_rounded,
-              onPressed: _save,
-            ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+          child: PrimaryGradientButton(
+            label: _isEditing ? 'Save changes' : 'Add task',
+            icon: _isEditing ? Icons.check_rounded : Icons.add_rounded,
+            onPressed: _save,
           ),
         ),
       ),
@@ -453,12 +566,14 @@ class _FormCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: p.surface,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: AppColors.cardShadow,
+        border: p.subtleBorder,
+        boxShadow: p.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -475,12 +590,13 @@ class _FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12.5,
         fontWeight: FontWeight.w700,
-        color: AppColors.textSecondary,
+        color: p.textSecondary,
       ),
     );
   }

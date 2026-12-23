@@ -11,16 +11,11 @@ class PriorityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dotColor = switch (priority) {
-      TaskPriority.high => AppColors.highSolid,
-      TaskPriority.medium => AppColors.mediumSolid,
-      TaskPriority.low => AppColors.lowSolid,
-    };
-
+    final p = AppPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: priority.backgroundColor,
+        color: p.priorityBg(priority),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -30,7 +25,7 @@ class PriorityBadge extends StatelessWidget {
             width: 6,
             height: 6,
             decoration: BoxDecoration(
-              color: dotColor,
+              color: p.prioritySolid(priority),
               shape: BoxShape.circle,
             ),
           ),
@@ -38,7 +33,7 @@ class PriorityBadge extends StatelessWidget {
           Text(
             priority.label,
             style: TextStyle(
-              color: priority.textColor,
+              color: p.priorityText(priority),
               fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
@@ -65,33 +60,34 @@ class TaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final overdue = task.isOverdue();
     final dueToday = task.isDueToday();
     final dueLabel = formatRelativeDue(task.dueDate);
-    final subjectAccent = AppColors.subjectColor(task.subject);
-    final edgeColor = task.isCompleted
-        ? AppColors.border
-        : switch (task.priority) {
-            TaskPriority.high => AppColors.highSolid,
-            TaskPriority.medium => AppColors.mediumSolid,
-            TaskPriority.low => AppColors.lowSolid,
-          };
+    final subjectAccent = p.subjectColor(task.subject);
+    final edgeColor =
+        task.isCompleted ? p.border : p.prioritySolid(task.priority);
 
     final Color dueColor = task.isCompleted
-        ? AppColors.textMuted
+        ? p.textMuted
         : overdue
-            ? AppColors.highText
+            ? p.highText
             : dueToday
-                ? AppColors.primary
-                : AppColors.textSecondary;
+                ? p.primary
+                : p.textSecondary;
+
+    final reminder = task.reminderAt;
+    final showReminder = reminder != null && !task.isCompleted;
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: p.surface,
         borderRadius: BorderRadius.circular(18),
-        boxShadow: task.isCompleted ? null : AppColors.cardShadow,
-        border: task.isCompleted
-            ? Border.all(color: AppColors.border.withValues(alpha: 0.7))
+        boxShadow: task.isCompleted ? null : p.cardShadow,
+        border: p.isDark || task.isCompleted
+            ? Border.all(
+                color: p.border.withValues(alpha: task.isCompleted ? 0.65 : 1.0),
+              )
             : null,
       ),
       clipBehavior: Clip.antiAlias,
@@ -127,20 +123,22 @@ class TaskCard extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: task.isCompleted
-                                      ? AppColors.primary
+                                      ? p.primary
                                       : Colors.transparent,
                                   border: Border.all(
                                     color: task.isCompleted
-                                        ? AppColors.primary
-                                        : AppColors.textMuted.withValues(alpha: 0.55),
+                                        ? p.primary
+                                        : p.textMuted.withValues(alpha: 0.55),
                                     width: 2,
                                   ),
                                 ),
                                 child: task.isCompleted
-                                    ? const Icon(
+                                    ? Icon(
                                         Icons.check_rounded,
                                         size: 15,
-                                        color: Colors.white,
+                                        color: p.isDark
+                                            ? const Color(0xFF042219)
+                                            : Colors.white,
                                       )
                                     : null,
                               ),
@@ -152,22 +150,41 @@ class TaskCard extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                task.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.2,
-                                  color: task.isCompleted
-                                      ? AppColors.textMuted
-                                      : AppColors.textPrimary,
-                                  decoration: task.isCompleted
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                  decorationColor: AppColors.textMuted,
-                                ),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      task.title,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: -0.2,
+                                        color: task.isCompleted
+                                            ? p.textMuted
+                                            : p.textPrimary,
+                                        decoration: task.isCompleted
+                                            ? TextDecoration.lineThrough
+                                            : null,
+                                        decorationColor: p.textMuted,
+                                      ),
+                                    ),
+                                  ),
+                                  if (showReminder) ...[
+                                    const SizedBox(width: 6),
+                                    Tooltip(
+                                      message:
+                                          'Reminder: ${formatDateTimeShort(reminder)}',
+                                      child: Icon(
+                                        Icons.notifications_active_rounded,
+                                        size: 15,
+                                        color: p.primary,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                               if (showNotesPreview &&
                                   task.notes.trim().isNotEmpty &&
@@ -177,9 +194,9 @@ class TaskCard extends StatelessWidget {
                                   task.notes.trim(),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12.5,
-                                    color: AppColors.textMuted,
+                                    color: p.textMuted,
                                   ),
                                 ),
                               ],
@@ -196,7 +213,7 @@ class TaskCard extends StatelessWidget {
                                       vertical: 3,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: subjectAccent.withValues(alpha: 0.10),
+                                      color: p.subjectTint(task.subject),
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Text(
@@ -204,7 +221,7 @@ class TaskCard extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: task.isCompleted
-                                            ? AppColors.textMuted
+                                            ? p.textMuted
                                             : subjectAccent,
                                         fontWeight: FontWeight.w600,
                                       ),

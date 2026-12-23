@@ -13,6 +13,7 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.profile,
     required this.tasks,
+    required this.timetable,
     required this.onToggleComplete,
     required this.onEditTask,
     required this.onOpenTasks,
@@ -23,6 +24,7 @@ class HomeScreen extends StatelessWidget {
 
   final StudentProfile profile;
   final List<TaskItem> tasks;
+  final List<ClassSession> timetable;
   final ValueChanged<TaskItem> onToggleComplete;
   final ValueChanged<TaskItem> onEditTask;
   final VoidCallback onOpenTasks;
@@ -38,6 +40,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final now = DateTime.now();
     final pendingCount = tasks.where((t) => !t.isCompleted).length;
     final completedCount = tasks.where((t) => t.isCompleted).length;
@@ -52,15 +55,15 @@ class HomeScreen extends StatelessWidget {
         .toList()
       ..sort((a, b) {
         if (a.isCompleted != b.isCompleted) return a.isCompleted ? 1 : -1;
-        final p = a.priority.sortWeight.compareTo(b.priority.sortWeight);
-        if (p != 0) return p;
+        final pr = a.priority.sortWeight.compareTo(b.priority.sortWeight);
+        if (pr != 0) return pr;
         return a.dueDate.compareTo(b.dueDate);
       });
 
     final dueTodayPending = todayTasks.where((t) => !t.isCompleted).length;
     final isSunday = now.weekday == DateTime.sunday;
     final scheduleDay = isSunday ? DateTime.monday : now.weekday;
-    final dayClasses = classesForDay(scheduleDay);
+    final dayClasses = classesForDay(timetable, scheduleDay);
 
     return Scaffold(
       body: SafeArea(
@@ -68,7 +71,6 @@ class HomeScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 160),
           children: [
-            // Header row
             Row(
               children: [
                 Expanded(
@@ -77,20 +79,20 @@ class HomeScreen extends StatelessWidget {
                     children: [
                       Text(
                         formatFullDate(now),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                          color: p.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '${_greeting(now)}, ${profile.firstName}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 23,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.6,
-                          color: AppColors.textPrimary,
+                          color: p.textPrimary,
                         ),
                       ),
                     ],
@@ -102,14 +104,14 @@ class HomeScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(2.5),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: const LinearGradient(
-                        colors: [AppColors.primary, AppColors.accentMint],
+                      gradient: LinearGradient(
+                        colors: [p.primary, p.accentMint],
                       ),
-                      boxShadow: AppColors.cardShadow,
+                      boxShadow: p.cardShadow,
                     ),
                     child: CircleAvatar(
                       radius: 21,
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: const Color(0xFF0E4D3E),
                       child: Text(
                         profile.initials,
                         style: const TextStyle(
@@ -128,9 +130,12 @@ class HomeScreen extends StatelessWidget {
             // Architectural gradient hero card with radial progress ring
             Container(
               decoration: BoxDecoration(
-                gradient: AppColors.heroGradient,
+                gradient: p.heroGradient,
                 borderRadius: BorderRadius.circular(24),
-                boxShadow: AppColors.primaryGlow,
+                boxShadow: p.primaryGlow,
+                border: p.isDark
+                    ? Border.all(color: const Color(0xFF1F6250), width: 1)
+                    : null,
               ),
               clipBehavior: Clip.antiAlias,
               child: Stack(
@@ -177,13 +182,14 @@ class HomeScreen extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 14),
-                              Row(
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
                                 children: [
                                   _HeroStatPill(
                                     label: 'Pending',
                                     value: pendingCount,
                                   ),
-                                  const SizedBox(width: 10),
                                   _HeroStatPill(
                                     label: 'Completed',
                                     value: completedCount,
@@ -207,15 +213,14 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // 2-column Bento quick-glance row
             Row(
               children: [
                 Expanded(
                   child: _BentoQuickCard(
                     onTap: onOpenHighPriorityTasks,
                     icon: Icons.bolt_rounded,
-                    iconColor: AppColors.highSolid,
-                    iconBg: AppColors.highBg,
+                    iconColor: p.highSolid,
+                    iconBg: p.highBg,
                     value: '$highPending',
                     label: 'High priority',
                   ),
@@ -225,8 +230,8 @@ class HomeScreen extends StatelessWidget {
                   child: _BentoQuickCard(
                     onTap: onOpenTimetable,
                     icon: Icons.class_outlined,
-                    iconColor: AppColors.secondary,
-                    iconBg: AppColors.secondaryContainer,
+                    iconColor: p.secondary,
+                    iconBg: p.secondaryContainer,
                     value: '${dayClasses.length}',
                     label: isSunday ? 'Monday classes' : 'Classes today',
                   ),
@@ -235,7 +240,6 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // Today's classes carousel
             _SectionHeader(
               title: isSunday ? 'Monday classes preview' : 'Today\'s classes',
               actionLabel: 'Timetable',
@@ -261,7 +265,6 @@ class HomeScreen extends StatelessWidget {
               ),
             const SizedBox(height: 20),
 
-            // Today's activities
             _SectionHeader(
               title: 'Today\'s activities',
               actionLabel: 'All tasks',
@@ -271,7 +274,7 @@ class HomeScreen extends StatelessWidget {
             if (todayTasks.isEmpty)
               const _EmptyBanner(
                 icon: Icons.task_alt_rounded,
-                message: 'Nothing due today. Tap Add task to plan ahead.',
+                message: 'Nothing due today. Tap + to plan ahead.',
               )
             else
               ...todayTasks.map(
@@ -351,11 +354,13 @@ class _BentoQuickCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: p.surface,
         borderRadius: BorderRadius.circular(18),
-        boxShadow: AppColors.cardShadow,
+        border: p.subtleBorder,
+        boxShadow: p.cardShadow,
       ),
       child: Material(
         color: Colors.transparent,
@@ -382,12 +387,12 @@ class _BentoQuickCard extends StatelessWidget {
                     children: [
                       Text(
                         value,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
                           height: 1.05,
-                          color: AppColors.textPrimary,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                          color: p.textPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -395,9 +400,9 @@ class _BentoQuickCard extends StatelessWidget {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: p.textSecondary,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -426,15 +431,16 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Row(
       children: [
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17.5,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: p.textPrimary,
               letterSpacing: -0.3,
             ),
           ),
@@ -444,13 +450,13 @@ class _SectionHeader extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: AppColors.primaryContainer.withValues(alpha: 0.7),
+              color: p.primaryContainer.withValues(alpha: 0.8),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
               actionLabel,
-              style: const TextStyle(
-                color: AppColors.primary,
+              style: TextStyle(
+                color: p.primary,
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
               ),
@@ -469,83 +475,94 @@ class _SubjectClassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = AppColors.subjectColor(session.subject);
-    final tint = AppColors.subjectTint(session.subject);
+    final p = AppPalette.of(context);
+    final accent = p.subjectColor(session.subject);
+    final tint = p.subjectTint(session.subject);
 
     return Container(
       width: 204,
-      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: p.surface,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: AppColors.cardShadow,
-        border: Border(
-          top: BorderSide(color: accent, width: 3.5),
-        ),
+        boxShadow: p.cardShadow,
+        border: p.subtleBorder,
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: tint,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  session.courseCode,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: accent,
+          Container(height: 3.5, color: accent),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: tint,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          session.courseCode,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        session.startTime,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: p.textSecondary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
                   ),
-                ),
+                  const Spacer(),
+                  Text(
+                    session.subject,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: p.textPrimary,
+                      height: 1.2,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(Icons.location_on_outlined, size: 13, color: accent),
+                      const SizedBox(width: 3),
+                      Expanded(
+                        child: Text(
+                          session.room,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: p.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const Spacer(),
-              Text(
-                session.startTime,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          Text(
-            session.subject,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-              height: 1.2,
-              letterSpacing: -0.2,
             ),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Icon(Icons.location_on_outlined, size: 13, color: accent),
-              const SizedBox(width: 3),
-              Expanded(
-                child: Text(
-                  session.room,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -561,12 +578,14 @@ class _EmptyBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: p.surface,
         borderRadius: BorderRadius.circular(18),
-        boxShadow: AppColors.cardShadow,
+        border: p.subtleBorder,
+        boxShadow: p.cardShadow,
       ),
       child: Row(
         children: [
@@ -574,17 +593,17 @@ class _EmptyBanner extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: AppColors.primaryContainer,
+              color: p.primaryContainer,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: AppColors.primary, size: 20),
+            child: Icon(icon, color: p.primary, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: p.textSecondary,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w500,
               ),
